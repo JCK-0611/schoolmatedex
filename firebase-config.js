@@ -14,7 +14,7 @@ import {
 // [필수 입력] Firebase 콘솔에서 발급받은 웹 앱 설정값을 아래에 입력하세요.
 export const firebaseConfig = {
   apiKey: "AIzaSyBVWxB0c4-5qYSX7hmL2TJs1MSxziAEXg0",
-  authDomain: ""socialcharacter-school.firebaseapp.com"",
+  authDomain: "socialcharacter-school.firebaseapp.com",
   projectId: "socialcharacter-school",
   storageBucket: "socialcharacter-school.firebasestorage.app",
   messagingSenderId: "195166780222",
