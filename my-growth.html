@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>나의 성장 · 나의 마음도감</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header id="app-header"></header>
+
+  <main class="container">
+    <div class="page-banner">
+      <h1>🌿 나의 성장 지도 & 인벤토리</h1>
+      <p>내가 발견하고 실천한 마음기술의 발자취와 획득한 마을 아이템을 확인해요.</p>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>⭐ 나의 마음 경험치 (자기만 확인)</h2>
+        <div class="xp-big" id="my-xp-value">0 XP</div>
+        <div class="progress-bar-wrap">
+          <div id="next-item-bar" class="progress-bar-fill" style="width: 0%;"></div>
+        </div>
+        <p id="next-item-text" style="font-size: 14px; font-weight: 600;"></p>
+        <p class="notice-muted">※ 횟수와 경험치는 실제 능력의 등급이나 학생 간 비교를 의미하지 않아요.</p>
+      </div>
+
+      <div class="card">
+        <h2>🧭 내가 발견하고 실천한 마음기술</h2>
+        <div class="grid-4" style="grid-template-columns: repeat(3, 1fr); text-align:center; margin-top: 12px;">
+          <div style="background:#fef3c7; padding:14px; border-radius:12px;">
+            <div style="font-size:13px; font-weight:700;">발견한 경험</div>
+            <div id="cnt-discover" style="font-size:24px; font-weight:900; color:#b45309;">0회</div>
+          </div>
+          <div style="background:#d1fae5; padding:14px; border-radius:12px;">
+            <div style="font-size:13px; font-weight:700;">연습한 경험</div>
+            <div id="cnt-practice" style="font-size:24px; font-weight:900; color:#047857;">0회</div>
+          </div>
+          <div style="background:#dbeafe; padding:14px; border-radius:12px;">
+            <div style="font-size:13px; font-weight:700;">생활에서 활용한 경험</div>
+            <div id="cnt-apply" style="font-size:24px; font-weight:900; color:#1d4ed8;">0회</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📊 5. 나의 마음기술 성장 지도 (12개 캐릭터 활용 그래프)</h2>
+      <canvas id="growth-chart" width="1040" height="280" style="width:100%; max-height:280px;"></canvas>
+    </div>
+
+    <div class="card">
+      <h2>📅 주별 · 월별 기록 비교</h2>
+      <div class="grid-2" style="margin-bottom: 14px;">
+        <div>
+          <label for="compare-month-a">비교 기준 월 (A)</label>
+          <input type="month" id="compare-month-a" />
+        </div>
+        <div>
+          <label for="compare-month-b">비교 대상 월 (B)</label>
+          <input type="month" id="compare-month-b" />
+        </div>
+      </div>
+      <div id="period-compare-result"></div>
+    </div>
+
+    <div class="card">
+      <h2>🎁 내가 발견한 마을 아이템 인벤토리 (<span id="inv-count">0</span>개)</h2>
+      <p style="font-size: 14px; color: #64748b; margin-bottom: 12px;">
+        누적 100 XP마다 새로운 아이템이 추가됩니다. <a href="village.html" style="font-weight:700; color:#2563eb;">우리 반 마음마을</a>로 이동해 직접 배치해 보세요!
+      </p>
+      <div id="my-inventory-grid" class="item-grid"></div>
+    </div>
+
+    <div class="card">
+      <h2>🔒 나의 마음기술 실천 기록 (본인과 선생님만 열람 가능)</h2>
+      <div id="my-records-list"></div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { db, checkAccessAndRenderNav, getTodayString } from "./firebase-config.js";
+    import { collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { CHARACTERS, getItemById, getItemSVG } from "./data.js";
+
+    let myRecords = [];
+
+    (async () => {
+      const session = await checkAccessAndRenderNav("my-growth");
+      if (!session) return;
+
+      const xp = session.profile.xp || 0;
+      const mod = xp % 100;
+      document.getElementById("my-xp-value").textContent = `${xp} XP`;
+      document.getElementById("next-item-bar").style.width = `${mod}%`;
+      document.getElementById("next-item-text").textContent = `다음 새 마을 아이템 발견까지 ${100 - mod} XP 남았어요!`;
+
+      const inv = session.profile.inventory || [];
+      document.getElementById("inv-count").textContent = inv.length;
+      const invGrid = document.getElementById("my-inventory-grid");
+      invGrid.innerHTML =
+        inv.length === 0
+          ? `<p style="color:#64748b; font-size:14px;">아직 획득한 아이템이 없어요. 기록을 쌓아 100 XP를 달성해 보세요!</p>`
+          : inv
+              .map((itemId) => {
+                const it = getItemById(itemId);
+                return `
+                  <div class="item-card">
+                    ${getItemSVG(it.id, 60)}
+                    <div style="font-weight:700; font-size:14px; margin-top:6px;">${it.name}</div>
+                    <div style="font-size:11px; color:#64748b;">${it.category}</div>
+                  </div>`;
+              })
+              .join("");
+
+      const q = query(collection(db, "records"), where("uid", "==", session.user.uid));
+      const snap = await getDocs(q);
+      myRecords = snap.docs.map((d) => d.data()).sort((a, b) => (b.dateStr || "").localeCompare(a.dateStr || ""));
+
+      renderSummaryAndChart();
+      setupPeriodCompare();
+      renderRecordList();
+    })();
+
+    function renderSummaryAndChart() {
+      let c1 = 0, c2 = 0, c3 = 0;
+      const charCounts = {};
+      CHARACTERS.forEach((c) => (charCounts[c.id] = 0));
+
+      myRecords.forEach((r) => {
+        if (r.practiceStage === "발견했어요") c1++;
+        else if (r.practiceStage === "연습했어요") c2++;
+        else if (r.practiceStage === "생활에서 써 봤어요") c3++;
+        if (charCounts[r.characterId] !== undefined) charCounts[r.characterId]++;
+      });
+
+      document.getElementById("cnt-discover").textContent = `${c1}회`;
+      document.getElementById("cnt-practice").textContent = `${c2}회`;
+      document.getElementById("cnt-apply").textContent = `${c3}회`;
+
+      const canvas = document.getElementById("growth-chart");
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const maxVal = Math.max(5, ...Object.values(charCounts));
+      const padLeft = 40;
+      const padBottom = 45;
+      const chartH = canvas.height - padBottom - 20;
+      const colW = (canvas.width - padLeft - 20) / CHARACTERS.length;
+
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.beginPath();
+      ctx.moveTo(padLeft, 20);
+      ctx.lineTo(padLeft, 20 + chartH);
+      ctx.lineTo(canvas.width - 10, 20 + chartH);
+      ctx.stroke();
+
+      CHARACTERS.forEach((c, idx) => {
+        const val = charCounts[c.id];
+        const barH = (val / maxVal) * (chartH - 10);
+        const x = padLeft + idx * colW + 14;
+        const y = 20 + chartH - barH;
+        const w = colW - 28;
+
+        ctx.fillStyle = c.color;
+        ctx.fillRect(x, y, w, barH);
+
+        ctx.fillStyle = "#1e293b";
+        ctx.font = "bold 12px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`${val}회`, x + w / 2, y - 5);
+        ctx.fillText(c.name, x + w / 2, 20 + chartH + 18);
+        ctx.fillStyle = "#64748b";
+        ctx.font = "11px sans-serif";
+        ctx.fillText(c.circle, x + w / 2, 20 + chartH + 34);
+      });
+    }
+
+    function setupPeriodCompare() {
+      const today = getTodayString();
+      const thisMonth = today.slice(0, 7);
+      const inputA = document.getElementById("compare-month-a");
+      const inputB = document.getElementById("compare-month-b");
+      inputA.value = thisMonth;
+      inputB.value = thisMonth;
+
+      const updateCompare = () => {
+        const mA = inputA.value;
+        const mB = inputB.value;
+        const listA = myRecords.filter((r) => r.monthStr === mA);
+        const listB = myRecords.filter((r) => r.monthStr === mB);
+
+        const recent7 = myRecords.slice(0, 7).length;
+        const prev7 = myRecords.slice(7, 14).length;
+
+        document.getElementById("period-compare-result").innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>비교 구분</th>
+                <th>기준 기간</th>
+                <th>비교 기간</th>
+                <th>변화 살펴보기</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>월별 비교</strong></td>
+                <td>${mA || "-"} : <strong>${listA.length}건</strong> (${listA.length * 10} XP)</td>
+                <td>${mB || "-"} : <strong>${listB.length}건</strong> (${listB.length * 10} XP)</td>
+                <td>두 달의 기록 횟수와 주로 사용한 마음의 원을 비교해 보세요.</td>
+              </tr>
+              <tr>
+                <td><strong>주별 최근 비교</strong></td>
+                <td>최근 7건 기록</td>
+                <td>이전 7건 기록</td>
+                <td>최근 기록 ${recent7}건 / 이전 구간 ${prev7}건이 축적되었어요.</td>
+              </tr>
+            </tbody>
+          </table>
+        `;
+      };
+
+      inputA.addEventListener("change", updateCompare);
+      inputB.addEventListener("change", updateCompare);
+      updateCompare();
+    }
+
+    function renderRecordList() {
+      const container = document.getElementById("my-records-list");
+      if (myRecords.length === 0) {
+        container.innerHTML = `<p style="color:#64748b;">아직 작성한 기록이 없어요. <a href="record.html">오늘의 마음기술 기록하기</a>에서 첫 기록을 남겨 보세요!</p>`;
+        return;
+      }
+
+      container.innerHTML = myRecords
+        .map(
+          (r) => `
+          <div style="border:1px solid #e2e8f0; border-radius:12px; padding:14px; margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+              <strong>[${r.circle}] ${r.characterName} · ${r.practiceStage}</strong>
+              <span style="font-size:13px; color:#64748b;">${r.dateStr} | 알아차림: ${r.noticedWhen} | 도움: ${r.helpedBy}</span>
+            </div>
+            <p style="font-size:14px;"><strong>상황:</strong> ${r.studentOriginal?.situation || ""}</p>
+            <p style="font-size:14px;"><strong>마음:</strong> ${r.studentOriginal?.emotion || ""}</p>
+            <p style="font-size:14px;"><strong>실천:</strong> ${r.studentOriginal?.action || ""}</p>
+            <p style="font-size:14px;"><strong>변화(전→후):</strong> ${r.studentOriginal?.beforeState || ""} → ${r.studentOriginal?.afterState || ""} (${r.effectType})</p>
+            <p style="font-size:14px;"><strong>배움:</strong> ${r.studentOriginal?.learning || ""}</p>
+          </div>`
+        )
+        .join("");
+    }
+  </script>
+</body>
+</html>

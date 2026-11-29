@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>우리 반 마음마을 · 나의 마음도감</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header id="app-header"></header>
+
+  <main class="container">
+    <div class="page-banner">
+      <h1>🏡 우리 반 마음마을 & 우리 반의 성장</h1>
+      <p>
+        한 사람의 마음기술 실천이 우리 모두의 행복을 가꾸는 마음마을을 만듭니다.<br />
+        개인이 발견한 아이템을 원하는 위치에 배치하고, 우리 반의 성장 연혁을 살펴보세요!
+      </p>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>🌍 우리 반 마음의 원 (공동 성장 경험치)</h2>
+        <div class="xp-big" id="class-total-xp">0 XP</div>
+        <div id="world-stage-badge" style="margin: 8px 0 14px; font-weight: 800; color: #047857;"></div>
+        <div class="grid-4" style="grid-template-columns: repeat(4, 1fr); text-align:center;">
+          <div style="background:#fef3c7; padding:10px; border-radius:10px;">
+            <div style="font-size:12px; font-weight:700;">나</div>
+            <strong id="xp-na">0 XP</strong>
+          </div>
+          <div style="background:#d1fae5; padding:10px; border-radius:10px;">
+            <div style="font-size:12px; font-weight:700;">너</div>
+            <strong id="xp-neo">0 XP</strong>
+          </div>
+          <div style="background:#dbeafe; padding:10px; border-radius:10px;">
+            <div style="font-size:12px; font-weight:700;">우리</div>
+            <strong id="xp-uri">0 XP</strong>
+          </div>
+          <div style="background:#ede9fe; padding:10px; border-radius:10px;">
+            <div style="font-size:12px; font-weight:700;">세계</div>
+            <strong id="xp-segye">0 XP</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🤝 나의 마음 기여도 & 월드 성장 단계</h2>
+        <p id="my-contribution-text" style="font-size: 16px; font-weight: 700; margin-bottom: 12px;"></p>
+        <ul style="font-size: 13px; color: #475569; padding-left: 18px; line-height: 1.8;">
+          <li><strong>1단계 · 마음의 씨앗 (0~299 XP):</strong> 나의 마음을 발견하기 시작해요.</li>
+          <li><strong>2단계 · 마음의 정원 (300~799 XP):</strong> 서로의 마음을 이해하고 돌보아요.</li>
+          <li><strong>3단계 · 마음의 숲 (800~1,499 XP):</strong> 함께 협력하고 공동체를 가꾸어요.</li>
+          <li><strong>4단계 · 마음의 세계 (1,500 XP 이상):</strong> 더 넓은 세상의 행복을 위해 실천해요.</li>
+        </ul>
+        <p class="notice-muted">※ 개인 간 경험치 순위는 공개하지 않으며, 모든 실천은 우리 반의 공동 성장이 됩니다.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🗺️ 우리 반 마음마을 (배치된 아이템을 클릭하면 성장 연혁을 볼 수 있어요)</h2>
+
+      <div id="placement-panel" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px; margin-bottom:14px;">
+        <strong>✨ 내 인벤토리 아이템을 마을에 기부·배치하기</strong>
+        <p style="font-size:13px; color:#64748b; margin:4px 0 10px;">
+          아래에서 배치할 아이템을 선택하고 <strong>이름 공개/익명 여부</strong>를 고른 뒤, 마을 지도의 원하는 위치를 클릭하세요!
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-bottom:10px;">
+          <label style="font-size:13px; font-weight:700;">기부자 표시 방식:</label>
+          <label class="radio-chip"><input type="radio" name="donorVisibility" value="public" checked /> 내 이름 공개하기</label>
+          <label class="radio-chip"><input type="radio" name="donorVisibility" value="anonymous" /> 익명으로 기부하기</label>
+          <span id="selected-item-status" style="font-size:13px; font-weight:700; color:#059669;"></span>
+        </div>
+        <div id="placeable-inventory" class="item-grid"></div>
+      </div>
+
+      <div id="village-map" class="village-canvas">
+        <span class="village-zone-label" style="top:12px; left:14px; color:#b45309;">🌱 나 영역 (정원·쉼터)</span>
+        <span class="village-zone-label" style="top:12px; right:14px; color:#047857;">🌉 너 영역 (다리·만남)</span>
+        <span class="village-zone-label" style="bottom:12px; left:14px; color:#1d4ed8;">🏫 우리 영역 (광장·공동체)</span>
+        <span class="village-zone-label" style="bottom:12px; right:14px; color:#6d28d9;">🌍 세계 영역 (숲·생태)</span>
+        <div id="placed-items-layer"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📜 우리 반 마을의 성장 연혁</h2>
+      <div id="village-history-list"></div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { db, checkAccessAndRenderNav, getTodayString } from "./firebase-config.js";
+    import {
+      doc,
+      getDoc,
+      updateDoc,
+      arrayRemove,
+      collection,
+      addDoc,
+      getDocs,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getItemById, getItemSVG } from "./data.js";
+
+    let session = null;
+    let selectedPlaceItemId = null;
+    let placedItems = [];
+
+    (async () => {
+      session = await checkAccessAndRenderNav("village");
+      if (!session) return;
+
+      if (session.isTeacher) {
+        document.getElementById("placement-panel").style.display = "none";
+      } else {
+        renderPlaceableInventory();
+      }
+
+      await loadClassStats();
+      await loadVillageItems();
+    })();
+
+    async function loadClassStats() {
+      const statsSnap = await getDoc(doc(db, "stats", "classTotals"));
+      const data = statsSnap.exists() ? statsSnap.data() : {};
+      const total = data.totalXp || 0;
+
+      document.getElementById("class-total-xp").textContent = `${total.toLocaleString()} XP`;
+      document.getElementById("xp-na").textContent = `${data["circle_나"] || 0} XP`;
+      document.getElementById("xp-neo").textContent = `${data["circle_너"] || 0} XP`;
+      document.getElementById("xp-uri").textContent = `${data["circle_우리"] || 0} XP`;
+      document.getElementById("xp-segye").textContent = `${data["circle_세계"] || 0} XP`;
+
+      let stageLabel = "1단계 · 마음의 씨앗 (나의 마음을 발견하기 시작해요)";
+      if (total >= 1500) stageLabel = "4단계 · 마음의 세계 (더 넓은 세상의 행복을 위해 실천해요)";
+      else if (total >= 800) stageLabel = "3단계 · 마음의 숲 (함께 협력하고 공동체를 가꾸어요)";
+      else if (total >= 300) stageLabel = "2단계 · 마음의 정원 (서로의 마음을 이해하고 돌보아요)";
+
+      document.getElementById("world-stage-badge").textContent = `현재 월드 단계: ${stageLabel}`;
+
+      if (session.isTeacher) {
+        document.getElementById("my-contribution-text").textContent =
+          "교사 계정으로 우리 반 전체 마음의 원 성장을 확인하고 있습니다.";
+      } else {
+        const myXp = session.profile.xp || 0;
+        const pct = total > 0 ? ((myXp / total) * 100).toFixed(1) : "0.0";
+        document.getElementById("my-contribution-text").textContent =
+          `우리 반 전체 경험치 ${total} XP 중 ${session.profile.name}님의 기여 경험치는 ${myXp} XP (${pct}%)입니다.`;
+      }
+    }
+
+    function renderPlaceableInventory() {
+      const inv = session.profile.inventory || [];
+      const wrap = document.getElementById("placeable-inventory");
+      if (inv.length === 0) {
+        wrap.innerHTML = `<p style="font-size:13px; color:#64748b;">보유 중인 미배치 아이템이 없어요. 기록을 통해 100 XP를 모아 보세요!</p>`;
+        return;
+      }
+
+      wrap.innerHTML = inv
+        .map((itemId) => {
+          const it = getItemById(itemId);
+          return `
+            <div class="item-card ${selectedPlaceItemId === itemId ? "selected" : ""}" data-id="${itemId}" style="cursor:pointer;">
+              ${getItemSVG(it.id, 48)}
+              <div style="font-size:13px; font-weight:700; margin-top:4px;">${it.name}</div>
+              <div style="font-size:11px; color:#64748b;">${it.category}</div>
+            </div>`;
+        })
+        .join("");
+
+      wrap.querySelectorAll(".item-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          selectedPlaceItemId = card.dataset.id;
+          const it = getItemById(selectedPlaceItemId);
+          document.getElementById("selected-item-status").textContent =
+            `선택됨: [${it.name}] — 이제 아래 마을 지도에서 놓을 곳을 클릭하세요!`;
+          renderPlaceableInventory();
+        });
+      });
+    }
+
+    document.getElementById("village-map").addEventListener("click", async (e) => {
+      if (session.isTeacher || !selectedPlaceItemId) return;
+      if (e.target.closest(".placed-item")) return;
+
+      const rect = e.currentTarget.getBoundingClientRect();
+      const xPct = Math.min(94, Math.max(6, ((e.clientX - rect.left) / rect.width) * 100));
+      const yPct = Math.min(90, Math.max(10, ((e.clientY - rect.top) / rect.height) * 100));
+
+      const visibility = document.querySelector('input[name="donorVisibility"]:checked').value;
+      const donorDisplay = visibility === "public" ? session.profile.name : "익명의 친구";
+      const itemObj = getItemById(selectedPlaceItemId);
+
+      try {
+        await addDoc(collection(db, "villageItems"), {
+          itemId: itemObj.id,
+          itemName: itemObj.name,
+          category: itemObj.category,
+          tier: itemObj.tier,
+          x: Number(xPct.toFixed(1)),
+          y: Number(yPct.toFixed(1)),
+          donorUid: session.user.uid,
+          donorDisplay,
+          isAnonymous: visibility === "anonymous",
+          dateStr: getTodayString(),
+          story: `「${itemObj.name}」은(는) ${donorDisplay}의 마음기술 실천 경험이 모여 우리 반 마을에 피어났어요.`,
+          createdAt: serverTimestamp()
+        });
+
+        await updateDoc(doc(db, "users", session.user.uid), {
+          inventory: arrayRemove(selectedPlaceItemId)
+        });
+
+        session.profile.inventory = (session.profile.inventory || []).filter((id) => id !== selectedPlaceItemId);
+        selectedPlaceItemId = null;
+        document.getElementById("selected-item-status").textContent = "배치가 완료되었습니다!";
+        renderPlaceableInventory();
+        await loadVillageItems();
+      } catch (err) {
+        alert("아이템 배치 중 오류가 발생했습니다: " + err.message);
+      }
+    });
+
+    async function loadVillageItems() {
+      const snap = await getDocs(collection(db, "villageItems"));
+      placedItems = snap.docs.map((d) => ({ docId: d.id, ...d.data() }));
+
+      const layer = document.getElementById("placed-items-layer");
+      layer.innerHTML = placedItems
+        .map(
+          (p, i) => `
+          <div class="placed-item" data-idx="${i}" style="left:${p.x}%; top:${p.y}%;">
+            ${getItemSVG(p.itemId, 52)}
+            <span class="placed-item-label">${p.itemName}</span>
+          </div>`
+        )
+        .join("");
+
+      layer.querySelectorAll(".placed-item").forEach((el) => {
+        el.addEventListener("click", () => {
+          const p = placedItems[Number(el.dataset.idx)];
+          alert(
+            `🏡 [우리 반 마을 성장 연혁]\n\n• 아이템: ${p.itemName} (${p.category} · ${p.tier})\n• 함께한 친구: ${p.donorDisplay}\n• 배치 날짜: ${p.dateStr}\n• 이야기: ${p.story}`
+          );
+        });
+      });
+
+      const hist = document.getElementById("village-history-list");
+      hist.innerHTML =
+        placedItems.length === 0
+          ? `<p style="color:#64748b;">아직 마을에 배치된 아이템이 없어요. 첫 번째 아이템의 주인공이 되어 보세요!</p>`
+          : placedItems
+              .map(
+                (p) => `
+                <div style="display:flex; align-items:center; gap:12px; border-bottom:1px solid #e2e8f0; padding:10px 0;">
+                  ${getItemSVG(p.itemId, 42)}
+                  <div>
+                    <strong>${p.itemName}</strong> <span style="font-size:12px; color:#64748b;">(${p.category} · ${p.dateStr})</span>
+                    <div style="font-size:13px;">${p.story}</div>
+                  </div>
+                </div>`
+              )
+              .join("");
+    }
+  </script>
+</body>
+</html>

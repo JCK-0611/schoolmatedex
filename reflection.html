@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>주간·종업식 성찰 · 나의 마음도감</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header id="app-header"></header>
+
+  <main class="container">
+    <div class="page-banner">
+      <h1>🗓️ 한 주의 성장 기록 & MATE 프로젝트를 마치며</h1>
+      <p>매주 나의 마음기술 사용을 돌아보고, 학기 말에는 처음의 나와 지금의 나를 비교해 보아요.</p>
+    </div>
+
+    <form id="weekly-form" class="card">
+      <h2>4. 한 주의 마음기술 성장 기록</h2>
+      <div class="form-group" style="max-width: 260px;">
+        <label for="week-label">기록 주차 (예: 11월 4주)</label>
+        <input type="text" id="week-label" placeholder="예: 11월 4주" required />
+      </div>
+
+      <div class="form-group">
+        <label for="w-most-char">① 이번 주 내가 가장 자주 꺼내 쓴 캐릭터와 그 기술을 사용한 경험</label>
+        <textarea id="w-most-char" placeholder="캐릭터 이름과 사용한 경험을 적어 보세요." required></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="w-new-skill">② 이번 주 새롭게 시도한 마음기술과 예전과 달라진 점</label>
+        <textarea id="w-new-skill" placeholder="새롭게 시도해 본 마음기술과 달라진 점을 적어 보세요." required></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="w-hard-skill">③ 아직 어려운 마음기술과 다음 주에 연습해 보고 싶은 점</label>
+        <textarea id="w-hard-skill" placeholder="아직 어려운 기술과 다음 주 연습 계획을 적어 보세요." required></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="w-changed-moment">④ 이번 주 내가 달라졌다고 느낀 순간은?</label>
+        <textarea id="w-changed-moment" required></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="w-promise">⑤ 다음 주 나에게 해 주고 싶은 약속</label>
+        <textarea id="w-promise" required></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary">한 주의 성장 기록 저장하기</button>
+    </form>
+
+    <div class="card">
+      <h2>📂 내가 저장한 주간 성장 기록</h2>
+      <div id="weekly-list"></div>
+    </div>
+
+    <form id="final-form" class="card">
+      <h2>🎓 6. MATE 프로젝트를 마치며 (종업식 날 확인)</h2>
+      <p style="font-size:14px; color:#64748b; margin-bottom:14px;">처음의 나와 지금의 나를 비교해 보아요.</p>
+
+      <div class="form-group">
+        <label for="fin-1">① 처음에는 어려웠지만 지금은 조금 달라진 점</label>
+        <textarea id="fin-1" required></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="fin-2">② 나의 마음을 건강하게 돌보는 나만의 방법</label>
+        <textarea id="fin-2" required></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="fin-3">③ 타인과 공동체를 위해 내가 실천한 일</label>
+        <textarea id="fin-3" required></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>④ 앞으로 내가 넓혀 가고 싶은 마음의 원</label>
+        <div class="radio-group">
+          <label class="radio-chip"><input type="checkbox" name="futureCircle" value="나를 더 잘 이해하고 건강하게 돌보기" /> 나를 더 잘 이해하고 건강하게 돌보기</label>
+          <label class="radio-chip"><input type="checkbox" name="futureCircle" value="친구의 마음을 더 잘 이해하고 존중하기" /> 친구의 마음을 더 잘 이해하고 존중하기</label>
+          <label class="radio-chip"><input type="checkbox" name="futureCircle" value="우리 공동체를 위해 책임 있게 행동하기" /> 우리 공동체를 위해 책임 있게 행동하기</label>
+          <label class="radio-chip"><input type="checkbox" name="futureCircle" value="더 넓은 세상의 사람과 생명을 헤아리고 기여하기" /> 더 넓은 세상의 사람과 생명을 헤아리고 기여하기</label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="fin-5">⑤ 미래의 나에게 보내는 편지</label>
+        <textarea id="fin-5" style="min-height: 110px;" required></textarea>
+      </div>
+
+      <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px; padding:16px; margin-bottom:14px;">
+        <strong>📜 나의 마음도감 선언</strong>
+        <p style="font-size:14px; margin-top:6px;">
+          모든 마음은 나를 이해하는 출발점이에요.<br />
+          마음을 발견하고, 마음기술을 익히고, 나의 행복을 넘어 서로의 행복을 가꾸는 사람으로 성장할 거예요!<br />
+          <strong>나에서 너로, 우리에서 세계로. 오늘도 마음의 원을 넓혀 갑니다.</strong>
+        </p>
+      </div>
+
+      <button type="submit" class="btn btn-secondary">종업식 성찰 및 선언 저장하기</button>
+    </form>
+  </main>
+
+  <script type="module">
+    import { db, checkAccessAndRenderNav, getTodayString } from "./firebase-config.js";
+    import {
+      collection,
+      addDoc,
+      query,
+      where,
+      getDocs,
+      doc,
+      setDoc,
+      getDoc,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    let session = null;
+
+    (async () => {
+      session = await checkAccessAndRenderNav("reflection");
+      if (!session) return;
+      await loadWeeklyRecords();
+      await loadFinalReflection();
+    })();
+
+    document.getElementById("weekly-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await addDoc(collection(db, "weeklyReflections"), {
+        uid: session.user.uid,
+        studentName: session.profile.name,
+        weekLabel: document.getElementById("week-label").value.trim(),
+        mostChar: document.getElementById("w-most-char").value.trim(),
+        newSkill: document.getElementById("w-new-skill").value.trim(),
+        hardSkill: document.getElementById("w-hard-skill").value.trim(),
+        changedMoment: document.getElementById("w-changed-moment").value.trim(),
+        promise: document.getElementById("w-promise").value.trim(),
+        dateStr: getTodayString(),
+        createdAt: serverTimestamp()
+      });
+      alert("한 주의 마음기술 성장 기록이 저장되었습니다!");
+      e.target.reset();
+      await loadWeeklyRecords();
+    });
+
+    async function loadWeeklyRecords() {
+      const q = query(collection(db, "weeklyReflections"), where("uid", "==", session.user.uid));
+      const snap = await getDocs(q);
+      const list = snap.docs.map((d) => d.data());
+      const wrap = document.getElementById("weekly-list");
+      wrap.innerHTML =
+        list.length === 0
+          ? `<p style="color:#64748b;">저장된 주간 성장 기록이 아직 없어요.</p>`
+          : list
+              .map(
+                (w) => `
+                <div style="border:1px solid #e2e8f0; border-radius:10px; padding:12px; margin-bottom:10px;">
+                  <strong>[${w.weekLabel}]</strong> <span style="font-size:12px; color:#64748b;">(${w.dateStr})</span>
+                  <p style="font-size:13px; margin-top:4px;">① 자주 쓴 캐릭터: ${w.mostChar}</p>
+                  <p style="font-size:13px;">② 새롭게 시도한 기술: ${w.newSkill}</p>
+                  <p style="font-size:13px;">③ 다음 주 연습할 점: ${w.hardSkill}</p>
+                  <p style="font-size:13px;">④ 달라진 순간: ${w.changedMoment}</p>
+                  <p style="font-size:13px;">⑤ 다음 주 약속: ${w.promise}</p>
+                </div>`
+              )
+              .join("");
+    }
+
+    document.getElementById("final-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const circles = Array.from(document.querySelectorAll('input[name="futureCircle"]:checked')).map((el) => el.value);
+      await setDoc(doc(db, "finalReflections", session.user.uid), {
+        uid: session.user.uid,
+        studentName: session.profile.name,
+        diffFromStart: document.getElementById("fin-1").value.trim(),
+        selfCareWay: document.getElementById("fin-2").value.trim(),
+        communityAction: document.getElementById("fin-3").value.trim(),
+        futureCircles: circles,
+        letterToFuture: document.getElementById("fin-5").value.trim(),
+        updatedAt: getTodayString()
+      });
+      alert("MATE 프로젝트를 마치며 성찰과 선언이 저장되었습니다!");
+    });
+
+    async function loadFinalReflection() {
+      const snap = await getDoc(doc(db, "finalReflections", session.user.uid));
+      if (!snap.exists()) return;
+      const d = snap.data();
+      document.getElementById("fin-1").value = d.diffFromStart || "";
+      document.getElementById("fin-2").value = d.selfCareWay || "";
+      document.getElementById("fin-3").value = d.communityAction || "";
+      document.getElementById("fin-5").value = d.letterToFuture || "";
+      (d.futureCircles || []).forEach((val) => {
+        const cb = document.querySelector(`input[name="futureCircle"][value="${val}"]`);
+        if (cb) cb.checked = true;
+      });
+    }
+  </script>
+</body>
+</html>

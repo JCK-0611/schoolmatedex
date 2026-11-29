@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>교사용 관리자 페이지 · 나의 마음도감</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header id="app-header"></header>
+
+  <main class="container">
+    <div class="page-banner">
+      <h1>👩‍🏫 교사용 관리자 페이지</h1>
+      <p>우리 반 경험치와 마음마을 현황을 확인하고, 방학 기간 접속 제한 및 학생 이용 제한을 관리합니다.</p>
+    </div>
+
+    <div class="card">
+      <h2>📊 1. 우리반 경험치 확인</h2>
+      <div class="xp-big" id="admin-total-xp">0 XP</div>
+      <div class="grid-4" style="margin: 14px 0;">
+        <div style="background:#fef3c7; padding:12px; border-radius:10px;"><strong>나 영역:</strong> <span id="admin-xp-na">0 XP</span></div>
+        <div style="background:#d1fae5; padding:12px; border-radius:10px;"><strong>너 영역:</strong> <span id="admin-xp-neo">0 XP</span></div>
+        <div style="background:#dbeafe; padding:12px; border-radius:10px;"><strong>우리 영역:</strong> <span id="admin-xp-uri">0 XP</span></div>
+        <div style="background:#ede9fe; padding:12px; border-radius:10px;"><strong>세계 영역:</strong> <span id="admin-xp-segye">0 XP</span></div>
+      </div>
+      <div id="admin-char-breakdown"></div>
+    </div>
+
+    <div class="card">
+      <h2>🏡 2. 우리반 마을 확인 (<a href="village.html" style="font-size:14px; color:#2563eb;">마을 지도 화면으로 보기 →</a>)</h2>
+      <div id="admin-village-table"></div>
+    </div>
+
+    <div class="card">
+      <h2>📅 3. 방학 기간 학생 접속 제한 설정 (방학식 ~ 개학식)</h2>
+      <p style="font-size:14px; color:#64748b; margin-bottom:14px;">
+        설정된 여름 방학 및 겨울 방학 기간 동안에는 학생 계정의 웹사이트 로그인 및 이용이 자동으로 차단됩니다.
+      </p>
+      <form id="vacation-form">
+        <div class="grid-2">
+          <div style="border:1px solid #e2e8f0; border-radius:12px; padding:14px;">
+            <h3 style="font-size:15px; margin-bottom:10px;">☀️ 여름 방학 기간</h3>
+            <div class="form-group">
+              <label for="summer-start">여름 방학식 날짜</label>
+              <input type="date" id="summer-start" />
+            </div>
+            <div class="form-group">
+              <label for="summer-end">여름 개학식 날짜</label>
+              <input type="date" id="summer-end" />
+            </div>
+          </div>
+
+          <div style="border:1px solid #e2e8f0; border-radius:12px; padding:14px;">
+            <h3 style="font-size:15px; margin-bottom:10px;">❄️ 겨울 방학 기간</h3>
+            <div class="form-group">
+              <label for="winter-start">겨울 방학식 날짜</label>
+              <input type="date" id="winter-start" />
+            </div>
+            <div class="form-group">
+              <label for="winter-end">겨울 개학식 날짜</label>
+              <input type="date" id="winter-end" />
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="margin-top:12px;">방학식 · 개학식 날짜 저장하기</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>🚫 4. 부정적 참여 학생 기간제 차단 관리</h2>
+      <p style="font-size:14px; color:#64748b; margin-bottom:14px;">
+        장난이나 부정적인 태도로 참여하는 학생이 있다면 일정 기간 동안 사이트 이용을 제한할 수 있습니다.
+      </p>
+      <form id="ban-form" class="grid-4" style="align-items:end; margin-bottom:16px;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="ban-student-select">대상 학생 선택</label>
+          <select id="ban-student-select" required></select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="ban-start">차단 시작일</label>
+          <input type="date" id="ban-start" required />
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="ban-end">차단 종료일</label>
+          <input type="date" id="ban-end" required />
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="ban-reason">차단 사유 안내</label>
+          <input type="text" id="ban-reason" placeholder="예: 성찰 기록 장난 작성으로 3일간 이용 제한" required />
+        </div>
+        <button type="submit" class="btn btn-danger">기간제 차단 적용</button>
+      </form>
+
+      <div id="student-roster-table"></div>
+    </div>
+
+    <div class="card">
+      <h2>🔍 5. 학생 성찰 기록 및 AI 질문 내역 확인 (교사 관찰용)</h2>
+      <div id="admin-records-list"></div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { db, checkAccessAndRenderNav } from "./firebase-config.js";
+    import {
+      doc,
+      getDoc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      collection,
+      getDocs,
+      query,
+      where
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { CHARACTERS, getItemSVG } from "./data.js";
+
+    (async () => {
+      const session = await checkAccessAndRenderNav("admin");
+      if (!session) return;
+
+      if (!session.isTeacher) {
+        alert("교사 계정만 접근할 수 있는 페이지입니다.");
+        window.location.href = "record.html";
+        return;
+      }
+
+      await loadClassStats();
+      await loadVillageItems();
+      await loadVacationSettings();
+      await loadStudentsAndBans();
+      await loadRecentRecords();
+    })();
+
+    async function loadClassStats() {
+      const snap = await getDoc(doc(db, "stats", "classTotals"));
+      const d = snap.exists() ? snap.data() : {};
+      document.getElementById("admin-total-xp").textContent = `${(d.totalXp || 0).toLocaleString()} XP`;
+      document.getElementById("admin-xp-na").textContent = `${d["circle_나"] || 0} XP`;
+      document.getElementById("admin-xp-neo").textContent = `${d["circle_너"] || 0} XP`;
+      document.getElementById("admin-xp-uri").textContent = `${d["circle_우리"] || 0} XP`;
+      document.getElementById("admin-xp-segye").textContent = `${d["circle_세계"] || 0} XP`;
+
+      document.getElementById("admin-char-breakdown").innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>영역</th>
+              <th>캐릭터</th>
+              <th>마음기술</th>
+              <th>누적 경험치</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${CHARACTERS.map(
+              (c) => `
+              <tr>
+                <td>${c.circle}</td>
+                <td><strong>${c.name}</strong></td>
+                <td>${c.skill}</td>
+                <td>${d[`char_${c.id}`] || 0} XP</td>
+              </tr>`
+            ).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    async function loadVillageItems() {
+      const snap = await getDocs(collection(db, "villageItems"));
+      const items = snap.docs.map((d) => ({ docId: d.id, ...d.data() }));
+      const wrap = document.getElementById("admin-village-table");
+
+      if (items.length === 0) {
+        wrap.innerHTML = `<p style="color:#64748b;">아직 마을에 배치된 아이템이 없습니다.</p>`;
+        return;
+      }
+
+      wrap.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>아이콘</th>
+              <th>아이템명</th>
+              <th>분류</th>
+              <th>표시 기부자</th>
+              <th>배치일</th>
+              <th>관리</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items
+              .map(
+                (it) => `
+              <tr>
+                <td>${getItemSVG(it.itemId, 36)}</td>
+                <td><strong>${it.itemName}</strong></td>
+                <td>${it.category}</td>
+                <td>${it.donorDisplay}</td>
+                <td>${it.dateStr}</td>
+                <td><button class="btn btn-sm btn-outline del-village-item" data-id="${it.docId}">배치 회수</button></td>
+              </tr>`
+              )
+              .join("")}
+          </tbody>
+        </table>
+      `;
+
+      wrap.querySelectorAll(".del-village-item").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("이 아이템을 마을에서 제거하시겠습니까?")) return;
+          await deleteDoc(doc(db, "villageItems", btn.dataset.id));
+          await loadVillageItems();
+        });
+      });
+    }
+
+    async function loadVacationSettings() {
+      const snap = await getDoc(doc(db, "settings", "classConfig"));
+      if (!snap.exists()) return;
+      const cfg = snap.data();
+      document.getElementById("summer-start").value = cfg.summerStart || "";
+      document.getElementById("summer-end").value = cfg.summerEnd || "";
+      document.getElementById("winter-start").value = cfg.winterStart || "";
+      document.getElementById("winter-end").value = cfg.winterEnd || "";
+    }
+
+    document.getElementById("vacation-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await setDoc(
+        doc(db, "settings", "classConfig"),
+        {
+          summerStart: document.getElementById("summer-start").value,
+          summerEnd: document.getElementById("summer-end").value,
+          winterStart: document.getElementById("winter-start").value,
+          winterEnd: document.getElementById("winter-end").value
+        },
+        { merge: true }
+      );
+      alert("여름 방학 및 겨울 방학의 방학식·개학식 날짜가 저장되었습니다.");
+    });
+
+    async function loadStudentsAndBans() {
+      const q = query(collection(db, "users"), where("role", "==", "student"));
+      const snap = await getDocs(q);
+      const students = snap.docs.map((d) => d.data());
+
+      const sel = document.getElementById("ban-student-select");
+      sel.innerHTML = students.map((s) => `<option value="${s.uid}">${s.name} (${s.email})</option>`).join("");
+
+      const table = document.getElementById("student-roster-table");
+      table.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>학생 이름</th>
+              <th>이메일</th>
+              <th>누적 XP</th>
+              <th>이용 제한 기간</th>
+              <th>사유</th>
+              <th>조치</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${students
+              .map(
+                (s) => `
+              <tr>
+                <td><strong>${s.name}</strong></td>
+                <td>${s.email}</td>
+                <td>${s.xp || 0} XP</td>
+                <td>${s.banStart && s.banEnd ? `${s.banStart} ~ ${s.banEnd}` : "정상 이용 중"}</td>
+                <td>${s.banReason || "-"}</td>
+                <td>
+                  ${
+                    s.banStart
+                      ? `<button class="btn btn-sm btn-secondary lift-ban-btn" data-uid="${s.uid}">차단 해제</button>`
+                      : "-"
+                  }
+                </td>
+              </tr>`
+              )
+              .join("")}
+          </tbody>
+        </table>
+      `;
+
+      table.querySelectorAll(".lift-ban-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await updateDoc(doc(db, "users", btn.dataset.uid), {
+            banStart: "",
+            banEnd: "",
+            banReason: ""
+          });
+          alert("학생 차단이 해제되었습니다.");
+          await loadStudentsAndBans();
+        });
+      });
+    }
+
+    document.getElementById("ban-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const uid = document.getElementById("ban-student-select").value;
+      const banStart = document.getElementById("ban-start").value;
+      const banEnd = document.getElementById("ban-end").value;
+      const banReason = document.getElementById("ban-reason").value.trim();
+
+      if (!uid) return;
+      await updateDoc(doc(db, "users", uid), { banStart, banEnd, banReason });
+      alert("선택한 학생에게 기간제 접속 차단이 설정되었습니다.");
+      await loadStudentsAndBans();
+    });
+
+    async function loadRecentRecords() {
+      const snap = await getDocs(collection(db, "records"));
+      const list = snap.docs
+        .map((d) => d.data())
+        .sort((a, b) => (b.dateStr || "").localeCompare(a.dateStr || ""))
+        .slice(0, 30);
+
+      const wrap = document.getElementById("admin-records-list");
+      wrap.innerHTML =
+        list.length === 0
+          ? `<p style="color:#64748b;">아직 제출된 학생 기록이 없습니다.</p>`
+          : list
+              .map(
+                (r) => `
+              <div style="border:1px solid #e2e8f0; border-radius:10px; padding:12px; margin-bottom:10px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                  <strong>${r.studentName} · [${r.circle}] ${r.characterName} (${r.practiceStage})</strong>
+                  <span style="font-size:12px; color:#64748b;">${r.dateStr} | 알아차림: ${r.noticedWhen} | 도움: ${r.helpedBy}</span>
+                </div>
+                <div style="font-size:13px; background:#f8fafc; padding:8px; border-radius:8px;">
+                  <strong>[학생 원문]</strong><br/>
+                  • 상황: ${r.studentOriginal?.situation || ""}<br/>
+                  • 마음: ${r.studentOriginal?.emotion || ""}<br/>
+                  • 실천: ${r.studentOriginal?.action || ""}<br/>
+                  • 변화: ${r.studentOriginal?.beforeState || ""} → ${r.studentOriginal?.afterState || ""}<br/>
+                  • 배움: ${r.studentOriginal?.learning || ""}
+                </div>
+                ${
+                  r.aiAssistantQuestions && r.aiAssistantQuestions.length > 0
+                    ? `<div style="font-size:12px; color:#166534; margin-top:6px;"><strong>[제시된 AI 성찰 질문]</strong> ${r.aiAssistantQuestions.join(" / ")}</div>`
+                    : ""
+                }
+              </div>`
+              )
+              .join("");
+    }
+  </script>
+</body>
+</html>
