@@ -117,7 +117,6 @@
       getDocs,
       doc,
       setDoc,
-      updateDoc,
       increment,
       arrayUnion,
       serverTimestamp
@@ -281,9 +280,14 @@
           unlockedItem = pool[Math.floor(Math.random() * pool.length)];
         }
 
+        const displayName =
+          currentSession.profile.name ||
+          currentSession.user.displayName ||
+          (currentSession.user.email ? currentSession.user.email.split("@")[0] : "학생");
+
         await addDoc(collection(db, "records"), {
           uid: currentSession.user.uid,
-          studentName: currentSession.profile.name,
+          studentName: displayName,
           dateStr: today,
           monthStr: today.slice(0, 7),
           characterId: charObj.id,
@@ -303,11 +307,17 @@
           createdAt: serverTimestamp()
         });
 
-        const userUpdate = { xp: newXp };
+        const userUpdate = {
+          uid: currentSession.user.uid,
+          name: displayName,
+          email: currentSession.user.email || "",
+          role: currentSession.profile.role || (currentSession.isTeacher ? "teacher" : "student"),
+          xp: newXp
+        };
         if (unlockedItem) {
           userUpdate.inventory = arrayUnion(unlockedItem.id);
         }
-        await updateDoc(doc(db, "users", currentSession.user.uid), userUpdate);
+        await setDoc(doc(db, "users", currentSession.user.uid), userUpdate, { merge: true });
 
         await setDoc(
           doc(db, "stats", "classTotals"),
