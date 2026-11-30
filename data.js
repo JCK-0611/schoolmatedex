@@ -1,19 +1,13 @@
-// data.js
-
 export const CHARACTERS = [
-  // 나 영역
   { id: "naegayong", circle: "나", stage: "인식", name: "내가용", skill: "나의 빛과 그림자 발견하기", color: "#F59E0B", bg: "#FEF3C7" },
   { id: "izzeumi", circle: "나", stage: "관리", name: "이쯔미", skill: "감정과 충동 조절하기", color: "#D97706", bg: "#FDE68A" },
   { id: "kiumi", circle: "나", stage: "성장", name: "키움이", skill: "나의 강점을 발견하고 성장하기", color: "#B45309", bg: "#FCD34D" },
-  // 너 영역
   { id: "geureolsuri", circle: "너", stage: "인식", name: "그럴수리", skill: "너의 마음과 관점 이해하기", color: "#10B981", bg: "#D1FAE5" },
   { id: "yongkkikki", circle: "너", stage: "관리", name: "용끼끼", skill: "근거를 들어 소통하고 갈등 해결하기", color: "#059669", bg: "#A7F3D0" },
   { id: "jjinbbeumi", circle: "너", stage: "성장", name: "찐쁨이", skill: "너의 기쁨을 진심으로 함께하기", color: "#047857", bg: "#6EE7B7" },
-  // 우리 영역
   { id: "hangyeoli", circle: "우리", stage: "인식", name: "한결이", skill: "공정함과 불공정함 발견하기", color: "#3B82F6", bg: "#DBEAFE" },
   { id: "nabuteo", circle: "우리", stage: "관리", name: "나부터", skill: "소외와 방관을 외면하지 않고 행동하기", color: "#2563EB", bg: "#BFDBFE" },
   { id: "ieumi", circle: "우리", stage: "성장", name: "이음이", skill: "서로의 힘으로 공동체 가꾸기", color: "#1D4ED8", bg: "#93C5FD" },
-  // 세계 영역
   { id: "gamsayeon", circle: "세계", stage: "인식", name: "감사연", skill: "세상과 나의 연결과 도움 발견하기", color: "#8B5CF6", bg: "#EDE9FE" },
   { id: "hearimi", circle: "세계", stage: "관리", name: "헤아리미", skill: "세상의 아픔과 필요 헤아리기", color: "#7C3AED", bg: "#DDD6FE" },
   { id: "sseuimi", circle: "세계", stage: "성장", name: "쓰임이", skill: "나의 힘으로 세상의 행복 가꾸기", color: "#6D28D9", bg: "#C4B5FD" }
@@ -123,7 +117,7 @@ export function getItemSVG(itemId, size = 64) {
     </svg>`;
 }
 
-export function analyzeReflection5Steps({ situation, emotion, action, beforeState, afterState, learning, writingLevel }) {
+export function analyzeReflection4Steps({ situation, emotion, action, learning, writingLevel }) {
   const missingSteps = [];
   const questions = [];
 
@@ -156,15 +150,8 @@ export function analyzeReflection5Steps({ situation, emotion, action, beforeStat
     );
   }
 
-  if (isShort(beforeState) || isShort(afterState)) {
-    missingSteps.push("4단계(변화)");
-    questions.push(
-      "마음기술을 사용하기 전과 후를 비교했을 때, 내 마음이나 상대방과의 관계에서 조금이라도 달라진 점(또는 아직 어려운 점)이 있나요?"
-    );
-  }
-
   if (isShort(learning)) {
-    missingSteps.push("5단계(배움)");
+    missingSteps.push("4단계(배움)");
     questions.push(
       writingLevel === "deep"
         ? "이번 경험을 통해 나 자신이나 우리 관계에 대해 새롭게 발견한 의미는 무엇이며, 다음에는 어떻게 적용해 보고 싶나요?"
@@ -174,8 +161,8 @@ export function analyzeReflection5Steps({ situation, emotion, action, beforeStat
 
   if (questions.length === 0) {
     return {
-      completeCount: 5,
-      feedbackTitle: "5단계 성찰 원칙(상황·마음·실천·변화·배움)을 모두 차분히 돌아보았어요!",
+      completeCount: 4,
+      feedbackTitle: "4단계 성찰 원칙(상황·마음·실천·배움)을 모두 차분히 돌아보았어요!",
       questions: [
         writingLevel === "deep"
           ? "오늘 발견한 이 마음기술이 우리 반 친구들이나 더 넓은 세계에는 어떤 긍정적인 연결을 만들 수 있을까요?"
@@ -185,8 +172,8 @@ export function analyzeReflection5Steps({ situation, emotion, action, beforeStat
   }
 
   return {
-    completeCount: 5 - missingSteps.length,
-    feedbackTitle: `${missingSteps.join(", ")} 부분을 조금 더 들여다보면 마음의 변화를 더 선명하게 발견할 수 있어요.`,
+    completeCount: 4 - missingSteps.length,
+    feedbackTitle: `${missingSteps.join(", ")} 부분을 조금 더 들여다보면 마음의 성장을 더 선명하게 발견할 수 있어요.`,
     questions
   };
 }
