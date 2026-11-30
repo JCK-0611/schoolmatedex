@@ -98,9 +98,11 @@
       collection,
       addDoc,
       getDocs,
+      query,
+      where,
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-    import { getItemById, getItemSVG } from "./data.js";
+    import { ITEMS_LIBRARY, getItemById, getItemSVG } from "./data.js";
 
     let session = null;
     let selectedPlaceItemId = null;
@@ -110,15 +112,51 @@
       session = await checkAccessAndRenderNav("village");
       if (!session) return;
 
+      await loadVillageItems();
+
       if (session.isTeacher) {
         document.getElementById("placement-panel").style.display = "none";
       } else {
+        await syncStudentProgress();
         renderPlaceableInventory();
       }
 
       await loadClassStats();
-      await loadVillageItems();
     })();
+
+    async function syncStudentProgress() {
+      const recordsSnap = await getDocs(
+        query(collection(db, "records"), where("uid", "==", session.user.uid))
+      );
+      const syncedXp = recordsSnap.size * 10;
+      const expectedTotalItems = Math.floor(syncedXp / 100);
+      const myPlacedItemIds = placedItems
+        .filter((it) => it.donorUid === session.user.uid)
+        .map((it) => it.itemId);
+
+      let syncedInv = [...(session.profile.inventory || [])];
+      const missingItemCount = Math.max(0, expectedTotalItems - (syncedInv.length + myPlacedItemIds.length));
+
+      if (missingItemCount > 0) {
+        const excludedIds = new Set([...syncedInv, ...myPlacedItemIds]);
+        for (let i = 0; i < missingItemCount; i++) {
+          const available = ITEMS_LIBRARY.filter((it) => !excludedIds.has(it.id));
+          const pool = available.length > 0 ? available : ITEMS_LIBRARY;
+          const picked = pool[Math.floor(Math.random() * pool.length)];
+          syncedInv.push(picked.id);
+          excludedIds.add(picked.id);
+        }
+      }
+
+      if (syncedXp !== (session.profile.xp || 0) || missingItemCount > 0) {
+        await updateDoc(doc(db, "users", session.user.uid), {
+          xp: syncedXp,
+          inventory: syncedInv
+        });
+        session.profile.xp = syncedXp;
+        session.profile.inventory = syncedInv;
+      }
+    }
 
     async function loadClassStats() {
       const statsSnap = await getDoc(doc(db, "stats", "classTotals"));
