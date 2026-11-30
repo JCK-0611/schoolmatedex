@@ -81,28 +81,87 @@
 
   <script type="module">
     import { db, checkAccessAndRenderNav, getTodayString } from "./firebase-config.js";
-    import { collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-    import { CHARACTERS, getItemById, getItemSVG } from "./data.js";
+    import {
+      collection,
+      query,
+      where,
+      getDocs,
+      doc,
+      updateDoc
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { CHARACTERS, ITEMS_LIBRARY, getItemById, getItemSVG } from "./data.js";
 
     let myRecords = [];
+
+    function shiftDateString(baseDateStr, diffDays) {
+      const [y, m, d] = baseDateStr.split("-").map(Number);
+      const dt = new Date(y, m - 1, d + diffDays);
+      const yy = dt.getFullYear();
+      const mm = String(dt.getMonth() + 1).padStart(2, "0");
+      const dd = String(dt.getDate()).padStart(2, "0");
+      return `${yy}-${mm}-${dd}`;
+    }
+
+    function getTopCircleLabel(records) {
+      if (records.length === 0) return "기록 없음";
+      const counts = {};
+      records.forEach((r) => {
+        if (r.circle) counts[r.circle] = (counts[r.circle] || 0) + 1;
+      });
+      const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      return sorted.length > 0 ? `${sorted[0][0]} 영역 (${sorted[0][1]}회)` : "기록 없음";
+    }
 
     (async () => {
       const session = await checkAccessAndRenderNav("my-growth");
       if (!session) return;
 
-      const xp = session.profile.xp || 0;
-      const mod = xp % 100;
-      document.getElementById("my-xp-value").textContent = `${xp} XP`;
+      const [recordsSnap, placedSnap] = await Promise.all([
+        getDocs(query(collection(db, "records"), where("uid", "==", session.user.uid))),
+        getDocs(query(collection(db, "villageItems"), where("donorUid", "==", session.user.uid)))
+      ]);
+
+      myRecords = recordsSnap.docs
+        .map((d) => d.data())
+        .sort((a, b) => (b.dateStr || "").localeCompare(a.dateStr || ""));
+
+      const syncedXp = myRecords.length * 10;
+      const expectedTotalItems = Math.floor(syncedXp / 100);
+      const placedItemIds = placedSnap.docs.map((d) => d.data().itemId);
+      let syncedInv = [...(session.profile.inventory || [])];
+      const missingItemCount = Math.max(0, expectedTotalItems - (syncedInv.length + placedItemIds.length));
+
+      if (missingItemCount > 0) {
+        const excludedIds = new Set([...syncedInv, ...placedItemIds]);
+        for (let i = 0; i < missingItemCount; i++) {
+          const available = ITEMS_LIBRARY.filter((it) => !excludedIds.has(it.id));
+          const pool = available.length > 0 ? available : ITEMS_LIBRARY;
+          const picked = pool[Math.floor(Math.random() * pool.length)];
+          syncedInv.push(picked.id);
+          excludedIds.add(picked.id);
+        }
+      }
+
+      if (syncedXp !== (session.profile.xp || 0) || missingItemCount > 0) {
+        await updateDoc(doc(db, "users", session.user.uid), {
+          xp: syncedXp,
+          inventory: syncedInv
+        });
+        session.profile.xp = syncedXp;
+        session.profile.inventory = syncedInv;
+      }
+
+      const mod = syncedXp % 100;
+      document.getElementById("my-xp-value").textContent = `${syncedXp} XP`;
       document.getElementById("next-item-bar").style.width = `${mod}%`;
       document.getElementById("next-item-text").textContent = `다음 새 마을 아이템 발견까지 ${100 - mod} XP 남았어요!`;
 
-      const inv = session.profile.inventory || [];
-      document.getElementById("inv-count").textContent = inv.length;
+      document.getElementById("inv-count").textContent = syncedInv.length;
       const invGrid = document.getElementById("my-inventory-grid");
       invGrid.innerHTML =
-        inv.length === 0
+        syncedInv.length === 0
           ? `<p style="color:#64748b; font-size:14px;">아직 획득한 아이템이 없어요. 기록을 쌓아 100 XP를 달성해 보세요!</p>`
-          : inv
+          : syncedInv
               .map((itemId) => {
                 const it = getItemById(itemId);
                 return `
@@ -113,10 +172,6 @@
                   </div>`;
               })
               .join("");
-
-      const q = query(collection(db, "records"), where("uid", "==", session.user.uid));
-      const snap = await getDocs(q);
-      myRecords = snap.docs.map((d) => d.data()).sort((a, b) => (b.dateStr || "").localeCompare(a.dateStr || ""));
 
       renderSummaryAndChart();
       setupPeriodCompare();
@@ -180,19 +235,43 @@
     function setupPeriodCompare() {
       const today = getTodayString();
       const thisMonth = today.slice(0, 7);
+      const prevMonth = shiftDateString(`${thisMonth}-01`, -1).slice(0, 7);
+
       const inputA = document.getElementById("compare-month-a");
       const inputB = document.getElementById("compare-month-b");
-      inputA.value = thisMonth;
+      inputA.value = prevMonth;
       inputB.value = thisMonth;
 
       const updateCompare = () => {
         const mA = inputA.value;
         const mB = inputB.value;
-        const listA = myRecords.filter((r) => r.monthStr === mA);
-        const listB = myRecords.filter((r) => r.monthStr === mB);
+        const listA = myRecords.filter((r) => (r.monthStr || (r.dateStr || "").slice(0, 7)) === mA);
+        const listB = myRecords.filter((r) => (r.monthStr || (r.dateStr || "").slice(0, 7)) === mB);
+        const monthDiff = listB.length - listA.length;
+        const monthDiffText =
+          monthDiff > 0
+            ? `기준 월보다 <strong>+${monthDiff}건 (+${monthDiff * 10} XP)</strong> 더 기록했어요.`
+            : monthDiff < 0
+            ? `기준 월보다 <strong>${monthDiff}건 (${monthDiff * 10} XP)</strong> 적게 기록했어요.`
+            : `두 달의 기록 횟수가 <strong>${listB.length}건</strong>으로 같아요.`;
 
-        const recent7 = myRecords.slice(0, 7).length;
-        const prev7 = myRecords.slice(7, 14).length;
+        const recentStart = shiftDateString(today, -6);
+        const prevStart = shiftDateString(today, -13);
+        const prevEnd = shiftDateString(today, -7);
+
+        const recentWeekList = myRecords.filter(
+          (r) => r.dateStr && r.dateStr >= recentStart && r.dateStr <= today
+        );
+        const prevWeekList = myRecords.filter(
+          (r) => r.dateStr && r.dateStr >= prevStart && r.dateStr <= prevEnd
+        );
+        const weekDiff = recentWeekList.length - prevWeekList.length;
+        const weekDiffText =
+          weekDiff > 0
+            ? `지난주보다 <strong>+${weekDiff}건 (+${weekDiff * 10} XP)</strong> 늘었어요.`
+            : weekDiff < 0
+            ? `지난주보다 <strong>${weekDiff}건 (${weekDiff * 10} XP)</strong> 줄었어요.`
+            : `지난주와 동일하게 <strong>${recentWeekList.length}건</strong> 기록했어요.`;
 
         document.getElementById("period-compare-result").innerHTML = `
           <table>
@@ -207,15 +286,15 @@
             <tbody>
               <tr>
                 <td><strong>월별 비교</strong></td>
-                <td>${mA || "-"} : <strong>${listA.length}건</strong> (${listA.length * 10} XP)</td>
-                <td>${mB || "-"} : <strong>${listB.length}건</strong> (${listB.length * 10} XP)</td>
-                <td>두 달의 기록 횟수와 주로 사용한 마음의 원을 비교해 보세요.</td>
+                <td>${mA || "-"} : <strong>${listA.length}건</strong> (${listA.length * 10} XP)<br/><span style="font-size:12px; color:#64748b;">주요 영역: ${getTopCircleLabel(listA)}</span></td>
+                <td>${mB || "-"} : <strong>${listB.length}건</strong> (${listB.length * 10} XP)<br/><span style="font-size:12px; color:#64748b;">주요 영역: ${getTopCircleLabel(listB)}</span></td>
+                <td>${monthDiffText}</td>
               </tr>
               <tr>
-                <td><strong>주별 최근 비교</strong></td>
-                <td>최근 7건 기록</td>
-                <td>이전 7건 기록</td>
-                <td>최근 기록 ${recent7}건 / 이전 구간 ${prev7}건이 축적되었어요.</td>
+                <td><strong>주별 날짜 비교</strong></td>
+                <td>직전 7일 (${prevStart} ~ ${prevEnd})<br/><strong>${prevWeekList.length}건</strong> (${prevWeekList.length * 10} XP)</td>
+                <td>최근 7일 (${recentStart} ~ ${today})<br/><strong>${recentWeekList.length}건</strong> (${recentWeekList.length * 10} XP)</td>
+                <td>${weekDiffText}</td>
               </tr>
             </tbody>
           </table>
@@ -242,11 +321,10 @@
               <strong>[${r.circle}] ${r.characterName} · ${r.practiceStage}</strong>
               <span style="font-size:13px; color:#64748b;">${r.dateStr} | 알아차림: ${r.noticedWhen} | 도움: ${r.helpedBy}</span>
             </div>
-            <p style="font-size:14px;"><strong>상황:</strong> ${r.studentOriginal?.situation || ""}</p>
-            <p style="font-size:14px;"><strong>마음:</strong> ${r.studentOriginal?.emotion || ""}</p>
-            <p style="font-size:14px;"><strong>실천:</strong> ${r.studentOriginal?.action || ""}</p>
-            <p style="font-size:14px;"><strong>변화(전→후):</strong> ${r.studentOriginal?.beforeState || ""} → ${r.studentOriginal?.afterState || ""} (${r.effectType})</p>
-            <p style="font-size:14px;"><strong>배움:</strong> ${r.studentOriginal?.learning || ""}</p>
+            <p style="font-size:14px;"><strong>① 상황:</strong> ${r.studentOriginal?.situation || ""}</p>
+            <p style="font-size:14px;"><strong>② 마음:</strong> ${r.studentOriginal?.emotion || ""}</p>
+            <p style="font-size:14px;"><strong>③ 실천:</strong> ${r.studentOriginal?.action || ""}</p>
+            <p style="font-size:14px;"><strong>④ 배움:</strong> ${r.studentOriginal?.learning || ""}</p>
           </div>`
         )
         .join("");
