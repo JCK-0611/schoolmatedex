@@ -54,12 +54,12 @@
       <div id="scaffold-helper" class="card" style="background:#fffbeb; border-color:#fde68a; display:none;">
         <strong>📝 문장 틀 도우미 (글쓰기가 막막할 때 눌러서 채워 보세요)</strong>
         <p style="font-size: 13px; margin: 6px 0;">
-          "나는 ______한 상황에서 ______한 마음이 들었고, ______ 마음기술을 사용해서 ______하게 행동했어요. 그 결과 ______했어요."
+          "나는 ______한 상황에서 ______한 마음이 들었고, ______ 마음기술을 사용해서 ______하게 행동했어요. 이를 통해 ______을 배웠어요."
         </p>
         <button type="button" id="apply-scaffold-btn" class="btn btn-sm btn-outline">문장 틀 입력칸에 넣기</button>
       </div>
 
-      <h2>STEP 4. 마음도감 5단계 성찰 원칙으로 돌아보기</h2>
+      <h2>STEP 4. 마음도감 4단계 성찰 원칙으로 돌아보기</h2>
       <div class="form-group">
         <label for="f-situation">① 상황 — 언제, 어디서, 누구와 어떤 일이 있었나요?</label>
         <textarea id="f-situation" placeholder="예: 친구가 수학 문제를 나보다 빨리 풀고 칭찬받았을 때..." required></textarea>
@@ -75,34 +75,13 @@
         <textarea id="f-action" placeholder="예: 친구에게 진심으로 축하한다고 말하고, 나도 다음 문제에 차분히 도전했다." required></textarea>
       </div>
 
-      <div class="grid-2">
-        <div class="form-group">
-          <label for="f-before">④-1 실천 전의 모습과 마음</label>
-          <textarea id="f-before" placeholder="실천하기 전에는 어떤 마음과 행동이었나요?" required></textarea>
-        </div>
-        <div class="form-group">
-          <label for="f-after">④-2 실천 후 달라진 모습과 마음</label>
-          <textarea id="f-after" placeholder="실천한 뒤 무엇이 달라졌나요? (아직 잘 모르겠거나 어려운 점도 괜찮아요)" required></textarea>
-        </div>
-      </div>
-
       <div class="form-group">
-        <label>어떤 변화가 있었나요?</label>
-        <div class="radio-group">
-          <label class="radio-chip"><input type="radio" name="effectType" value="내 마음이 달라졌어요" required /> 내 마음이 달라졌어요</label>
-          <label class="radio-chip"><input type="radio" name="effectType" value="상대와의 관계가 달라졌어요" /> 상대와의 관계가 달라졌어요</label>
-          <label class="radio-chip"><input type="radio" name="effectType" value="상황이 달라졌어요" /> 상황이 달라졌어요</label>
-          <label class="radio-chip"><input type="radio" name="effectType" value="아직 잘 모르겠어요" /> 아직 잘 모르겠어요</label>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label for="f-learning">⑤ 배움 — 이번 경험을 통해 새롭게 알게 된 점은 무엇인가요?</label>
+        <label for="f-learning">④ 배움 — 이번 경험을 통해 새롭게 알게 된 점은 무엇인가요?</label>
         <textarea id="f-learning" placeholder="예: 친구의 성공이 나의 실패는 아니라는 것을 알게 되었다." required></textarea>
       </div>
 
       <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top: 10px;">
-        <button type="button" id="ai-guide-btn" class="btn btn-outline">✨ 5단계 성찰 원칙 맞춤 질문 받기</button>
+        <button type="button" id="ai-guide-btn" class="btn btn-outline">✨ 4단계 성찰 원칙 맞춤 질문 받기</button>
         <button type="submit" id="submit-record-btn" class="btn btn-primary">기록 저장하고 +10 XP 받기</button>
       </div>
 
@@ -129,7 +108,7 @@
   </div>
 
   <script type="module">
-    import { auth, db, checkAccessAndRenderNav, getTodayString } from "./firebase-config.js";
+    import { db, checkAccessAndRenderNav, getTodayString } from "./firebase-config.js";
     import {
       collection,
       addDoc,
@@ -137,6 +116,7 @@
       where,
       getDocs,
       doc,
+      setDoc,
       updateDoc,
       increment,
       arrayUnion,
@@ -147,13 +127,14 @@
       ITEMS_LIBRARY,
       getItemSVG,
       renderCharacterBadge,
-      analyzeReflection5Steps
+      analyzeReflection4Steps
     } from "./data.js";
 
     let currentSession = null;
     let selectedCharId = CHARACTERS[0].id;
     let todayCount = 0;
     let lastAiQuestions = [];
+    let isSubmitting = false;
 
     (async () => {
       currentSession = await checkAccessAndRenderNav("record");
@@ -185,6 +166,27 @@
       });
     }
 
+    function applyQuotaLock(count) {
+      todayCount = count;
+      const badge = document.getElementById("daily-quota-badge");
+      const submitBtn = document.getElementById("submit-record-btn");
+      badge.textContent = `오늘의 기록 현황: ${todayCount} / 3건 (남은 기록 가능 횟수: ${Math.max(0, 3 - todayCount)}회)`;
+
+      if (todayCount >= 3) {
+        badge.style.color = "#dc2626";
+        submitBtn.disabled = true;
+        submitBtn.style.opacity = "0.55";
+        submitBtn.style.cursor = "not-allowed";
+        submitBtn.textContent = "오늘의 최대 기록(3건)을 모두 완료했어요!";
+      } else {
+        badge.style.color = "#1d4ed8";
+        submitBtn.disabled = false;
+        submitBtn.style.opacity = "1";
+        submitBtn.style.cursor = "pointer";
+        submitBtn.textContent = "기록 저장하고 +10 XP 받기";
+      }
+    }
+
     async function checkTodayQuota() {
       const today = getTodayString();
       const q = query(
@@ -193,14 +195,8 @@
         where("dateStr", "==", today)
       );
       const snap = await getDocs(q);
-      todayCount = snap.size;
-      const badge = document.getElementById("daily-quota-badge");
-      badge.textContent = `오늘의 기록 현황: ${todayCount} / 3건 (남은 기록 가능 횟수: ${Math.max(0, 3 - todayCount)}회)`;
-
-      if (todayCount >= 3) {
-        document.getElementById("submit-record-btn").disabled = true;
-        document.getElementById("submit-record-btn").textContent = "오늘의 최대 기록(3건)을 모두 완료했어요!";
-      }
+      applyQuotaLock(snap.size);
+      return snap.size;
     }
 
     document.getElementById("apply-scaffold-btn").addEventListener("click", () => {
@@ -213,18 +209,16 @@
       if (!document.getElementById("f-action").value) {
         document.getElementById("f-action").value = "마음기술을 사용해서 ______하게 행동했어요.";
       }
-      if (!document.getElementById("f-after").value) {
-        document.getElementById("f-after").value = "그 결과 ______했어요.";
+      if (!document.getElementById("f-learning").value) {
+        document.getElementById("f-learning").value = "이번 경험을 통해 ______을 알게 되었어요.";
       }
     });
 
     document.getElementById("ai-guide-btn").addEventListener("click", () => {
-      const result = analyzeReflection5Steps({
+      const result = analyzeReflection4Steps({
         situation: document.getElementById("f-situation").value,
         emotion: document.getElementById("f-emotion").value,
         action: document.getElementById("f-action").value,
-        beforeState: document.getElementById("f-before").value,
-        afterState: document.getElementById("f-after").value,
         learning: document.getElementById("f-learning").value,
         writingLevel: currentSession.profile.writingLevel || "standard"
       });
@@ -233,7 +227,7 @@
       const out = document.getElementById("ai-guide-output");
       out.style.display = "block";
       out.innerHTML = `
-        <h3>🤖 마음도감 5단계 성찰 도우미 (${result.completeCount}/5단계 확인)</h3>
+        <h3>🤖 마음도감 4단계 성찰 도우미 (${result.completeCount}/4단계 확인)</h3>
         <p style="font-size:14px; margin-bottom:8px;">${result.feedbackTitle}</p>
         <ul style="padding-left:18px; font-size:14px;">
           ${result.questions.map((q) => `<li>${q}</li>`).join("")}
@@ -244,41 +238,49 @@
 
     document.getElementById("record-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (todayCount >= 3) {
-        alert("하루 최대 3개까지만 기록할 수 있어요.");
-        return;
-      }
+      if (isSubmitting) return;
 
-      const charObj = CHARACTERS.find((c) => c.id === selectedCharId);
-      const practiceStage = document.querySelector('input[name="practiceStage"]:checked').value;
-      const noticedWhen = document.querySelector('input[name="noticedWhen"]:checked').value;
-      const helpedBy = document.querySelector('input[name="helpedBy"]:checked').value;
-      const effectType = document.querySelector('input[name="effectType"]:checked').value;
-
-      const situation = document.getElementById("f-situation").value.trim();
-      const emotion = document.getElementById("f-emotion").value.trim();
-      const action = document.getElementById("f-action").value.trim();
-      const beforeState = document.getElementById("f-before").value.trim();
-      const afterState = document.getElementById("f-after").value.trim();
-      const learning = document.getElementById("f-learning").value.trim();
-
-      const today = getTodayString();
-      const gainedXp = 10;
-      const prevXp = currentSession.profile.xp || 0;
-      const newXp = prevXp + gainedXp;
-
-      const prevMilestone = Math.floor(prevXp / 100);
-      const newMilestone = Math.floor(newXp / 100);
-      let unlockedItem = null;
-
-      if (newMilestone > prevMilestone) {
-        const ownedIds = currentSession.profile.inventory || [];
-        const available = ITEMS_LIBRARY.filter((it) => !ownedIds.includes(it.id));
-        const pool = available.length > 0 ? available : ITEMS_LIBRARY;
-        unlockedItem = pool[Math.floor(Math.random() * pool.length)];
-      }
+      const submitBtn = document.getElementById("submit-record-btn");
+      isSubmitting = true;
+      submitBtn.disabled = true;
 
       try {
+        const latestTodayCount = await checkTodayQuota();
+        if (latestTodayCount >= 3) {
+          alert("하루 최대 3회까지만 기록할 수 있어 더 이상 저장할 수 없어요.");
+          isSubmitting = false;
+          return;
+        }
+
+        const charObj = CHARACTERS.find((c) => c.id === selectedCharId);
+        const practiceStage = document.querySelector('input[name="practiceStage"]:checked').value;
+        const noticedWhen = document.querySelector('input[name="noticedWhen"]:checked').value;
+        const helpedBy = document.querySelector('input[name="helpedBy"]:checked').value;
+
+        const situation = document.getElementById("f-situation").value.trim();
+        const emotion = document.getElementById("f-emotion").value.trim();
+        const action = document.getElementById("f-action").value.trim();
+        const learning = document.getElementById("f-learning").value.trim();
+
+        const today = getTodayString();
+        const allUserRecordsSnap = await getDocs(
+          query(collection(db, "records"), where("uid", "==", currentSession.user.uid))
+        );
+        const gainedXp = 10;
+        const prevXp = allUserRecordsSnap.size * 10;
+        const newXp = prevXp + gainedXp;
+
+        const prevMilestone = Math.floor(prevXp / 100);
+        const newMilestone = Math.floor(newXp / 100);
+        let unlockedItem = null;
+
+        if (newMilestone > prevMilestone) {
+          const ownedIds = currentSession.profile.inventory || [];
+          const available = ITEMS_LIBRARY.filter((it) => !ownedIds.includes(it.id));
+          const pool = available.length > 0 ? available : ITEMS_LIBRARY;
+          unlockedItem = pool[Math.floor(Math.random() * pool.length)];
+        }
+
         await addDoc(collection(db, "records"), {
           uid: currentSession.user.uid,
           studentName: currentSession.profile.name,
@@ -290,13 +292,10 @@
           practiceStage,
           noticedWhen,
           helpedBy,
-          effectType,
           studentOriginal: {
             situation,
             emotion,
             action,
-            beforeState,
-            afterState,
             learning
           },
           aiAssistantQuestions: lastAiQuestions,
@@ -304,32 +303,28 @@
           createdAt: serverTimestamp()
         });
 
-        const userUpdate = { xp: increment(gainedXp) };
+        const userUpdate = { xp: newXp };
         if (unlockedItem) {
           userUpdate.inventory = arrayUnion(unlockedItem.id);
         }
         await updateDoc(doc(db, "users", currentSession.user.uid), userUpdate);
 
-        await updateDoc(doc(db, "stats", "classTotals"), {
-          totalXp: increment(gainedXp),
-          [`circle_${charObj.circle}`]: increment(gainedXp),
-          [`char_${charObj.id}`]: increment(gainedXp),
-          [`stage_${practiceStage}`]: increment(1),
-          [`notice_${noticedWhen}`]: increment(1),
-          [`help_${helpedBy}`]: increment(1)
-        }).catch(async () => {
-          const { setDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
-          await setDoc(doc(db, "stats", "classTotals"), {
-            totalXp: gainedXp,
-            [`circle_${charObj.circle}`]: gainedXp,
-            [`char_${charObj.id}`]: gainedXp,
-            [`stage_${practiceStage}`]: 1,
-            [`notice_${noticedWhen}`]: 1,
-            [`help_${helpedBy}`]: 1
-          }, { merge: true });
-        });
+        await setDoc(
+          doc(db, "stats", "classTotals"),
+          {
+            totalXp: increment(gainedXp),
+            [`circle_${charObj.circle}`]: increment(gainedXp),
+            [`char_${charObj.id}`]: increment(gainedXp),
+            [`stage_${practiceStage}`]: increment(1),
+            [`notice_${noticedWhen}`]: increment(1),
+            [`help_${helpedBy}`]: increment(1)
+          },
+          { merge: true }
+        );
 
         currentSession.profile.xp = newXp;
+        applyQuotaLock(latestTodayCount + 1);
+
         if (unlockedItem) {
           currentSession.profile.inventory = [...(currentSession.profile.inventory || []), unlockedItem.id];
           document.getElementById("reward-item-svg").innerHTML = getItemSVG(unlockedItem.id, 96);
@@ -343,6 +338,8 @@
         }
       } catch (err) {
         alert("저장 중 오류가 발생했습니다: " + err.message);
+        isSubmitting = false;
+        await checkTodayQuota();
       }
     });
 
