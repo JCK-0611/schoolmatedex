@@ -333,11 +333,10 @@
                 </div>
                 <div style="font-size:13px; background:#f8fafc; padding:8px; border-radius:8px;">
                   <strong>[학생 원문]</strong><br/>
-                  • 상황: ${r.studentOriginal?.situation || ""}<br/>
-                  • 마음: ${r.studentOriginal?.emotion || ""}<br/>
-                  • 실천: ${r.studentOriginal?.action || ""}<br/>
-                  • 변화: ${r.studentOriginal?.beforeState || ""} → ${r.studentOriginal?.afterState || ""}<br/>
-                  • 배움: ${r.studentOriginal?.learning || ""}
+                  • ① 상황: ${r.studentOriginal?.situation || ""}<br/>
+                  • ② 마음: ${r.studentOriginal?.emotion || ""}<br/>
+                  • ③ 실천: ${r.studentOriginal?.action || ""}<br/>
+                  • ④ 배움: ${r.studentOriginal?.learning || ""}
                 </div>
                 ${
                   r.aiAssistantQuestions && r.aiAssistantQuestions.length > 0
