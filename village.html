@@ -108,6 +108,14 @@
     let selectedPlaceItemId = null;
     let placedItems = [];
 
+    function getSafeUserName() {
+      return (
+        session?.profile?.name ||
+        session?.user?.displayName ||
+        (session?.user?.email ? session.user.email.split("@")[0] : "우리 반 친구")
+      );
+    }
+
     (async () => {
       session = await checkAccessAndRenderNav("village");
       if (!session) return;
@@ -153,11 +161,13 @@
           doc(db, "users", session.user.uid),
           {
             uid: session.user.uid,
+            name: getSafeUserName(),
             xp: syncedXp,
             inventory: syncedInv
           },
           { merge: true }
         );
+        session.profile.name = getSafeUserName();
         session.profile.xp = syncedXp;
         session.profile.inventory = syncedInv;
       }
@@ -188,7 +198,7 @@
         const myXp = session.profile.xp || 0;
         const pct = total > 0 ? ((myXp / total) * 100).toFixed(1) : "0.0";
         document.getElementById("my-contribution-text").textContent =
-          `우리 반 전체 경험치 ${total} XP 중 ${session.profile.name}님의 기여 경험치는 ${myXp} XP (${pct}%)입니다.`;
+          `우리 반 전체 경험치 ${total} XP 중 ${getSafeUserName()}님의 기여 경험치는 ${myXp} XP (${pct}%)입니다.`;
       }
     }
 
@@ -231,8 +241,10 @@
       const xPct = Math.min(94, Math.max(6, ((e.clientX - rect.left) / rect.width) * 100));
       const yPct = Math.min(90, Math.max(10, ((e.clientY - rect.top) / rect.height) * 100));
 
-      const visibility = document.querySelector('input[name="donorVisibility"]:checked').value;
-      const donorDisplay = visibility === "public" ? session.profile.name : "익명의 친구";
+      const checkedRadio = document.querySelector('input[name="donorVisibility"]:checked');
+      const visibility = checkedRadio ? checkedRadio.value : "public";
+      const safeName = getSafeUserName();
+      const donorDisplay = (visibility === "public" ? safeName : "익명의 친구") || "우리 반 친구";
       const itemObj = getItemById(selectedPlaceItemId);
 
       try {
