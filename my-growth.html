@@ -87,7 +87,7 @@
       where,
       getDocs,
       doc,
-      updateDoc
+      setDoc
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     import { CHARACTERS, ITEMS_LIBRARY, getItemById, getItemSVG } from "./data.js";
 
@@ -143,10 +143,15 @@
       }
 
       if (syncedXp !== (session.profile.xp || 0) || missingItemCount > 0) {
-        await updateDoc(doc(db, "users", session.user.uid), {
-          xp: syncedXp,
-          inventory: syncedInv
-        });
+        await setDoc(
+          doc(db, "users", session.user.uid),
+          {
+            uid: session.user.uid,
+            xp: syncedXp,
+            inventory: syncedInv
+          },
+          { merge: true }
+        );
         session.profile.xp = syncedXp;
         session.profile.inventory = syncedInv;
       }
