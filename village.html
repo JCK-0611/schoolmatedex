@@ -93,7 +93,7 @@
     import {
       doc,
       getDoc,
-      updateDoc,
+      setDoc,
       arrayRemove,
       collection,
       addDoc,
@@ -149,10 +149,15 @@
       }
 
       if (syncedXp !== (session.profile.xp || 0) || missingItemCount > 0) {
-        await updateDoc(doc(db, "users", session.user.uid), {
-          xp: syncedXp,
-          inventory: syncedInv
-        });
+        await setDoc(
+          doc(db, "users", session.user.uid),
+          {
+            uid: session.user.uid,
+            xp: syncedXp,
+            inventory: syncedInv
+          },
+          { merge: true }
+        );
         session.profile.xp = syncedXp;
         session.profile.inventory = syncedInv;
       }
@@ -246,9 +251,13 @@
           createdAt: serverTimestamp()
         });
 
-        await updateDoc(doc(db, "users", session.user.uid), {
-          inventory: arrayRemove(selectedPlaceItemId)
-        });
+        await setDoc(
+          doc(db, "users", session.user.uid),
+          {
+            inventory: arrayRemove(selectedPlaceItemId)
+          },
+          { merge: true }
+        );
 
         session.profile.inventory = (session.profile.inventory || []).filter((id) => id !== selectedPlaceItemId);
         selectedPlaceItemId = null;
