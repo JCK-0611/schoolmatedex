@@ -12,7 +12,7 @@
   <main class="container">
     <div class="page-banner">
       <h1>👩‍🏫 교사용 관리자 페이지</h1>
-      <p>우리 반 경험치와 마음마을 현황을 확인하고, 방학 기간 접속 제한 및 학생 이용 제한을 관리합니다.</p>
+      <p>우리 반 경험치와 마음마을 현황을 확인하고, 캐릭터 잠금 해제·방학 기간 접속 제한 및 학생 이용 제한을 관리합니다.</p>
     </div>
 
     <div class="card">
@@ -28,12 +28,25 @@
     </div>
 
     <div class="card">
-      <h2>🏡 2. 우리반 마을 확인 (<a href="village.html" style="font-size:14px; color:#2563eb;">마을 지도 화면으로 보기 →</a>)</h2>
+      <h2>🔓 2. 마음도감 캐릭터 잠금 해제 관리</h2>
+      <p style="font-size:14px; color:#64748b; margin-bottom:14px;">
+        잠금 해제된 캐릭터만 학생들의 마음 기록 페이지에 이름과 마음기술이 공개됩니다. 수업 진도에 맞춰 캐릭터를 열어 주세요.
+      </p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+        <button type="button" id="unlock-all-chars-btn" class="btn btn-sm btn-secondary">전체 잠금 해제</button>
+        <button type="button" id="lock-all-chars-btn" class="btn btn-sm btn-outline">전체 잠금</button>
+      </div>
+      <div id="admin-char-unlock-grid" class="char-grid" style="margin-bottom:14px;"></div>
+      <button type="button" id="save-char-unlock-btn" class="btn btn-primary">캐릭터 잠금 설정 저장하기</button>
+    </div>
+
+    <div class="card">
+      <h2>🏡 3. 우리반 마을 확인 (<a href="village.html" style="font-size:14px; color:#2563eb;">마을 지도 화면으로 보기 →</a>)</h2>
       <div id="admin-village-table"></div>
     </div>
 
     <div class="card">
-      <h2>📅 3. 방학 기간 학생 접속 제한 설정 (방학식 ~ 개학식)</h2>
+      <h2>📅 4. 방학 기간 학생 접속 제한 설정 (방학식 ~ 개학식)</h2>
       <p style="font-size:14px; color:#64748b; margin-bottom:14px;">
         설정된 여름 방학 및 겨울 방학 기간 동안에는 학생 계정의 웹사이트 로그인 및 이용이 자동으로 차단됩니다.
       </p>
@@ -68,7 +81,7 @@
     </div>
 
     <div class="card">
-      <h2>🚫 4. 부정적 참여 학생 기간제 차단 관리</h2>
+      <h2>🚫 5. 부정적 참여 학생 기간제 차단 관리</h2>
       <p style="font-size:14px; color:#64748b; margin-bottom:14px;">
         장난이나 부정적인 태도로 참여하는 학생이 있다면 일정 기간 동안 사이트 이용을 제한할 수 있습니다.
       </p>
@@ -96,7 +109,7 @@
     </div>
 
     <div class="card">
-      <h2>🔍 5. 학생 성찰 기록 및 AI 질문 내역 확인 (교사 관찰용)</h2>
+      <h2>🔍 6. 학생 성찰 기록 및 AI 질문 내역 확인 (교사 관찰용)</h2>
       <div id="admin-records-list"></div>
     </div>
   </main>
@@ -116,6 +129,8 @@
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     import { CHARACTERS, getItemSVG } from "./data.js";
 
+    let unlockedCharSet = new Set();
+
     (async () => {
       const session = await checkAccessAndRenderNav("admin");
       if (!session) return;
@@ -127,8 +142,8 @@
       }
 
       await loadClassStats();
+      await loadClassConfig();
       await loadVillageItems();
-      await loadVacationSettings();
       await loadStudentsAndBans();
       await loadRecentRecords();
     })();
@@ -166,6 +181,71 @@
         </table>
       `;
     }
+
+    async function loadClassConfig() {
+      const snap = await getDoc(doc(db, "settings", "classConfig"));
+      const cfg = snap.exists() ? snap.data() : {};
+
+      unlockedCharSet = new Set(Array.isArray(cfg.unlockedCharacters) ? cfg.unlockedCharacters : []);
+      renderCharacterUnlockGrid();
+
+      document.getElementById("summer-start").value = cfg.summerStart || "";
+      document.getElementById("summer-end").value = cfg.summerEnd || "";
+      document.getElementById("winter-start").value = cfg.winterStart || "";
+      document.getElementById("winter-end").value = cfg.winterEnd || "";
+    }
+
+    function renderCharacterUnlockGrid() {
+      const grid = document.getElementById("admin-char-unlock-grid");
+      grid.innerHTML = CHARACTERS.map((c) => {
+        const isUnlocked = unlockedCharSet.has(c.id);
+        return `
+          <div class="char-card ${isUnlocked ? "selected" : ""}" data-id="${c.id}" style="${isUnlocked ? "" : "opacity:0.65; background:#f8fafc;"}">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <span style="font-size:12px; font-weight:700; color:${c.color};">${c.circle}·${c.stage}</span>
+              <span style="font-size:12px; font-weight:700; color:${isUnlocked ? "#059669" : "#64748b"};">
+                ${isUnlocked ? "🔓 해제됨" : "🔒 잠김"}
+              </span>
+            </div>
+            <strong style="font-size:16px;">${c.name}</strong>
+            <div class="char-skill-desc">${c.skill}</div>
+          </div>
+        `;
+      }).join("");
+
+      grid.querySelectorAll(".char-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          const id = card.dataset.id;
+          if (unlockedCharSet.has(id)) {
+            unlockedCharSet.delete(id);
+          } else {
+            unlockedCharSet.add(id);
+          }
+          renderCharacterUnlockGrid();
+        });
+      });
+    }
+
+    document.getElementById("unlock-all-chars-btn").addEventListener("click", () => {
+      unlockedCharSet = new Set(CHARACTERS.map((c) => c.id));
+      renderCharacterUnlockGrid();
+    });
+
+    document.getElementById("lock-all-chars-btn").addEventListener("click", () => {
+      unlockedCharSet.clear();
+      renderCharacterUnlockGrid();
+    });
+
+    document.getElementById("save-char-unlock-btn").addEventListener("click", async () => {
+      await setDoc(
+        doc(db, "settings", "classConfig"),
+        {
+          unlockedCharacters: Array.from(unlockedCharSet)
+        },
+        { merge: true }
+      );
+      alert(`캐릭터 잠금 설정이 저장되었습니다. (현재 잠금 해제: ${unlockedCharSet.size} / ${CHARACTERS.length}개)`);
+    });
 
     async function loadVillageItems() {
       const snap = await getDocs(collection(db, "villageItems"));
@@ -214,16 +294,6 @@
           await loadVillageItems();
         });
       });
-    }
-
-    async function loadVacationSettings() {
-      const snap = await getDoc(doc(db, "settings", "classConfig"));
-      if (!snap.exists()) return;
-      const cfg = snap.data();
-      document.getElementById("summer-start").value = cfg.summerStart || "";
-      document.getElementById("summer-end").value = cfg.summerEnd || "";
-      document.getElementById("winter-start").value = cfg.winterStart || "";
-      document.getElementById("winter-end").value = cfg.winterEnd || "";
     }
 
     document.getElementById("vacation-form").addEventListener("submit", async (e) => {
