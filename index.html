@@ -63,11 +63,6 @@
         </form>
       </div>
     </div>
-
-    <div class="card">
-      <h2>📚 1. 나의 마음기술 도감 (12개 마음캐릭터)</h2>
-      <div id="intro-char-table"></div>
-    </div>
   </div>
 
   <script type="module">
@@ -78,32 +73,6 @@
       signOut
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-    import { CHARACTERS } from "./data.js";
-
-    const tableWrap = document.getElementById("intro-char-table");
-    tableWrap.innerHTML = `
-      <table>
-        <thead>
-          <tr>
-            <th>마음의 원</th>
-            <th>발달 단계</th>
-            <th>캐릭터</th>
-            <th>내가 익힐 마음기술</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${CHARACTERS.map(
-            (c) => `
-            <tr>
-              <td><strong>${c.circle}</strong></td>
-              <td>${c.stage}</td>
-              <td><span style="color:${c.color}; font-weight:800;">${c.name}</span></td>
-              <td>${c.skill}</td>
-            </tr>`
-          ).join("")}
-        </tbody>
-      </table>
-    `;
 
     document.getElementById("login-form").addEventListener("submit", async (e) => {
       e.preventDefault();
